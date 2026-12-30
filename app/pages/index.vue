@@ -276,7 +276,7 @@
   })
   const today = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-  // Même total que la liste des comptes (comptes visibles), tenu à jour à chaque opération
+  // Total des comptes hors retraite et enfants, masqués compris, tenu à jour à chaque opération
   const comptesCharges = computed(() => compteStore.accountList.length > 0)
   const totalGlobal = computed(() => compteStore.totalGlobal)
 

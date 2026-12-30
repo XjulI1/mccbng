@@ -178,7 +178,7 @@ describe('opérations', () => {
 })
 
 describe('agrégats', () => {
-  it('sumAllCompteForUser / sumForACompte : toutes catégories, comptes visibles uniquement', async () => {
+  it('sumAllCompteForUser / sumForACompte : toutes catégories, comptes masqués compris', async () => {
     const dave = await createUser()
     const visible = await createCompte(dave, { NomCompte: 'V' })
     const hidden = await createCompte(dave, { NomCompte: 'H', visible: false })
@@ -188,8 +188,9 @@ describe('agrégats', () => {
     await createOperation(dave, hidden.IDcompte, { MontantOp: 7, CheckOp: true })
 
     const all = (await get('/api/operations/sumAllCompteForUser', dave.token)).body
-    expect(all).toHaveLength(1)
-    expect(all[0]).toMatchObject({ TotalChecked: 100, TotalNotChecked: -30 })
+    expect(all).toHaveLength(2)
+    expect(all.find((r: any) => r.IDCompte === visible.IDcompte)).toMatchObject({ TotalChecked: 100, TotalNotChecked: -30 })
+    expect(all.find((r: any) => r.IDCompte === hidden.IDcompte)).toMatchObject({ TotalChecked: 7 })
 
     const one = (await get('/api/operations/sumForACompte', dave.token, { id: visible.IDcompte })).body
     expect(one).toMatchObject({ TotalChecked: 100, TotalNotChecked: -30 })

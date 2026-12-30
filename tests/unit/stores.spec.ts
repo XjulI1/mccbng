@@ -57,19 +57,22 @@ describe('store compte', () => {
     { IDcompte: 4, visible: true, porte_feuille: true, soldeNotChecked: 50.2 },
     { IDcompte: 5, visible: true, bloque: true, joint: true, soldeNotChecked: 25 },
     { IDcompte: 6, visible: true, bloque: true, children: true, soldeNotChecked: 10 },
-    { IDcompte: 7, visible: false, soldeNotChecked: 9999 }
+    { IDcompte: 7, visible: false, soldeNotChecked: 1000 },
+    { IDcompte: 8, visible: false, bloque: true, retraite: true, soldeNotChecked: 7777 },
+    { IDcompte: 9, visible: true, joint: true, soldeNotChecked: 40 },
+    { IDcompte: 10, visible: false } // sans opération : pas de solde
   ]
 
   it('classe les comptes visibles par type', () => {
     const compte = useCompteStore()
     compte.setAccountList(accounts)
 
-    expect(compte.visibleAccounts).toHaveLength(6)
-    expect(compte.availableCompte.map(a => a.IDcompte)).toEqual([1])
+    expect(compte.visibleAccounts).toHaveLength(7)
+    expect(compte.availableCompte.map(a => a.IDcompte)).toEqual([1, 9])
     expect(compte.porteFeuilleCompte.map(a => a.IDcompte)).toEqual([4])
     expect(compte.bloquedCompte.map(a => a.IDcompte)).toEqual([2])
     expect(compte.retraiteCompte.map(a => a.IDcompte)).toEqual([3])
-    expect(compte.jointCompte.map(a => a.IDcompte)).toEqual([5])
+    expect(compte.jointCompte.map(a => a.IDcompte)).toEqual([5, 9])
     expect(compte.childrenCompte.map(a => a.IDcompte)).toEqual([6])
   })
 
@@ -77,10 +80,12 @@ describe('store compte', () => {
     const compte = useCompteStore()
     compte.setAccountList(accounts)
 
-    expect(compte.totalAvailable).toBe(150.3)
-    expect(compte.totalGlobal).toBe(375.3)
+    expect(compte.totalAvailable).toBe(190.3)
+    // compte masqué compté, joint non bloqué compté une seule fois, retraite et enfants exclus
+    expect(compte.totalGlobal).toBe(1415.3)
+    expect(compte.totalBloqued).toBe(200)
     expect(compte.totalRetraite).toBe(300)
-    expect(compte.totalJoint).toBe(25)
+    expect(compte.totalJoint).toBe(65)
     expect(compte.totalChildren).toBe(10)
   })
 

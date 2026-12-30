@@ -50,7 +50,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
 - Vue dédiée `/recurrOperation` pour la gestion (création, édition, suppression).
 
 ### Récap (page d'accueil)
-- Total global des comptes (affiché seulement ici) et progression vers l'objectif annuel (réglé dans le profil), mesurée du 1er janvier au 31 décembre de l'année en cours (les opérations déjà générées pour l'année suivante comptent dans le total global, pas dans l'objectif), immobilier (valeur actuelle, à défaut prix d'achat), capital restant dû des crédits actifs (avec la date de la dernière mensualité prise en compte) et immobilier net.
+- Total global des comptes hors retraite et enfants, comptes masqués compris (`visible` ne règle que l'affichage ; affiché seulement ici) et progression vers l'objectif annuel (réglé dans le profil), mesurée du 1er janvier au 31 décembre de l'année en cours (les opérations déjà générées pour l'année suivante comptent dans le total global, pas dans l'objectif), immobilier (valeur actuelle, à défaut prix d'achat), capital restant dû des crédits actifs (avec la date de la dernière mensualité prise en compte) et immobilier net.
 - Taux d'épargne `(revenus − dépenses) / revenus` sur les 6 derniers mois complets, 1 an, 2 ans et 5 ans (mêmes règles que les Stats : `Type` de catégorie, transferts exclus), avec la date de fin du dernier mois pris en compte (`GET /api/stats/recap`).
 - La liste des opérations du compte actif est sur `/operations`, ouverte en choisissant un compte.
 

@@ -110,7 +110,7 @@ Nine **setup stores** (`defineStore('x', () => { … })`); state is `ref`, gette
 
 #### `compte`
 - **State**: `activeAccount`, `accountList`, `currency` (default `'€'`), `managementInfo`
-- **Getters**: `visibleAccounts`, `bloquedCompte`, `retraiteCompte`, `availableCompte`, `porteFeuilleCompte`, `jointCompte`, `childrenCompte`, `totalAvailable`, `totalGlobal`, `totalRetraite`, `totalJoint`, `totalChildren`, `getAccount(IDcompte)`
+- **Getters**: `visibleAccounts`, `bloquedCompte`, `retraiteCompte`, `availableCompte`, `porteFeuilleCompte`, `jointCompte`, `childrenCompte`, `totalAvailable`, `totalGlobal` (neither retraite nor children, hidden accounts included), `totalBloqued`, `totalRetraite`, `totalJoint`, `totalChildren`, `getAccount(IDcompte)`
 - **Actions**: `setActiveAccount`, `setNewBalances`, `setAccountList`, `fetchUserByIDAndGenerateRecurringOp(userID)`, `generateRecurringOperations()`, `fetchActiveAccount(accountID)`, `fetchAccountList()`, `fetchComptesManagementInfo()`, `createCompte`, `updateCompte`, `deleteCompte`
 
 #### `operation`

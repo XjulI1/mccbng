@@ -58,7 +58,7 @@ export const useCompteStore = defineStore('compte', () => {
   const managementInfo = ref<Array<{ IDcompte: number; lastOpDate: string | null; hasReferences: boolean }>>([])
 
   const sumSoldes = (accounts) => accounts.reduce((acc, account) => {
-    acc += account.soldeNotChecked
+    acc += account.soldeNotChecked ?? 0
     return Math.round(acc * 100) / 100
   }, 0)
 
@@ -82,15 +82,13 @@ export const useCompteStore = defineStore('compte', () => {
 
   const totalAvailable = computed(() => sumSoldes(availableCompte.value.concat(porteFeuilleCompte.value)))
 
-  // Comptes qui composent le total global (récap et objectif annuel)
-  const globalCompte = computed(() => availableCompte.value.concat(porteFeuilleCompte.value, bloquedCompte.value, jointCompte.value))
+  // Comptes qui composent le total global (récap et objectif annuel) : tous sauf retraite et enfants, comme la courbe
+  // « global » des Stats. Les comptes masqués en font partie : `visible` ne règle que l'affichage.
+  const globalCompte = computed(() => accountList.value.filter(account => !account.retraite && !account.children))
 
-  const totalGlobal = computed(() => {
-    return bloquedCompte.value.concat(jointCompte.value).reduce((acc, account: any) => {
-      acc += account.soldeNotChecked
-      return Math.round(acc * 100) / 100
-    }, totalAvailable.value)
-  })
+  const totalGlobal = computed(() => sumSoldes(globalCompte.value))
+
+  const totalBloqued = computed(() => sumSoldes(bloquedCompte.value))
 
   const totalRetraite = computed(() => sumSoldes(retraiteCompte.value))
 
@@ -214,6 +212,7 @@ export const useCompteStore = defineStore('compte', () => {
     totalAvailable,
     globalCompte,
     totalGlobal,
+    totalBloqued,
     totalRetraite,
     totalJoint,
     totalChildren,

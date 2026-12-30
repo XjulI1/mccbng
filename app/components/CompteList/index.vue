@@ -56,7 +56,7 @@
       <div class="section-header">
         <span class="section-title">🔒 Bloqués</span>
         <div class="section-total">
-          <Currency :amount="totalGlobal - totalAvailable - totalJoint" />
+          <Currency :amount="totalBloqued" />
         </div>
       </div>
       <div class="accounts-row">
@@ -125,7 +125,7 @@
   const compteStore = useCompteStore()
 
   const totalAvailable = computed(() => compteStore.totalAvailable)
-  const totalGlobal = computed(() => compteStore.totalGlobal)
+  const totalBloqued = computed(() => compteStore.totalBloqued)
   const totalRetraite = computed(() => compteStore.totalRetraite)
   const totalJoint = computed(() => compteStore.totalJoint)
   const totalChildren = computed(() => compteStore.totalChildren)

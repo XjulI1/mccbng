@@ -27,7 +27,7 @@ Les routes `/api/operations` SHALL fournir le CRUD standard d'`Operation` avec s
 - **THEN** seules les opérations dont le nom contient littéralement `100%` sont renvoyées
 
 ### Requirement: Agrégats de soldes
-`GET /api/operations/sumAllCompteForUser` SHALL renvoyer, par compte, les totaux pointés/non pointés (`TotalNotChecked`, etc.) sans filtre de catégorie ; `GET /api/operations/sumForACompte?id=` SHALL faire de même pour un compte de l'utilisateur (404 si autre utilisateur). Les clés MUST être identiques à l'existant et les totaux MUST être arrondis à 2 décimales. Un drapeau de compte `NULL` MUST être interprété comme sa valeur par défaut (`visible` = 1, autres drapeaux = 0) et ne jamais exclure le compte. Les opérations datées dans le futur (échéances générées par anticipation) MUST rester comptées dans les totaux.
+`GET /api/operations/sumAllCompteForUser` SHALL renvoyer, par compte (comptes masqués compris, `visible` ne réglant que l'affichage), les totaux pointés/non pointés (`TotalNotChecked`, etc.) sans filtre de catégorie ; `GET /api/operations/sumForACompte?id=` SHALL faire de même pour un compte de l'utilisateur (404 si autre utilisateur). Les clés MUST être identiques à l'existant et les totaux MUST être arrondis à 2 décimales. Un drapeau de compte `NULL` MUST être interprété comme sa valeur par défaut (`visible` = 1, autres drapeaux = 0) et ne jamais exclure le compte. Les opérations datées dans le futur (échéances générées par anticipation) MUST rester comptées dans les totaux.
 
 #### Scenario: Solde d'un compte
 - **WHEN** `GET /api/operations/sumForACompte?id=3` est appelé sur un compte de l'utilisateur
