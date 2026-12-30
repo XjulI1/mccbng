@@ -41,7 +41,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
 - **Swipe-to-delete** et clic pour éditer sur mobile.
 - **Virement** entre comptes (`/transfert`) : le serveur crée la paire débit + crédit en une requête (`POST /api/operations/transfert`).
 - **Recherche** d'opérations par libellé sur tous les comptes (`/search`, loupe de l'en-tête de la liste des opérations).
-- **Suggestion intelligente de catégorie** lors de la saisie : `GET /api/operations/suggestCategories` propose les catégories les plus fréquentes pour un libellé similaire.
+- **Suggestion intelligente de catégorie** lors de la saisie : `GET /api/operations/suggestCategories` propose les catégories les plus fréquentes pour un libellé similaire. La catégorie n'est présélectionnée qu'à la création : modifier une opération ne la change jamais.
 
 ### Opérations récurrentes
 - Modèle de transaction récurrente avec fréquence (3 = mensuelle, 5 = trimestrielle, 7 = annuelle), jour (borné au dernier jour du mois), mois (0 = janvier) et date de dernière échéance générée.

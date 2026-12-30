@@ -316,8 +316,9 @@
         )
         suggestedCategoriesData.value = suggestions
 
-        // Auto-sélectionner la première suggestion si elle a un poids élevé (>70%)
-        if (suggestions.length > 0 && suggestions[0].weight > 70) {
+        // Auto-sélectionner la première suggestion si elle a un poids élevé (>70%),
+        // à la création seulement : modifier une opération ne change jamais sa catégorie
+        if (!operation.value.IDop && suggestions.length > 0 && suggestions[0].weight > 70) {
           operation.value.IDcat = suggestions[0].IDcat
         }
       } catch (error) {
