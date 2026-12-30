@@ -269,6 +269,7 @@ describe('récap de la home', () => {
     const termine = (await post('/api/credits', user.token, {
       NomCredit: 'Auto', MontantInitial: 5000, MontantMensuel: 100, DateDebut: '2020-01-15', DateFin: '2024-01-15', IDcompte: courant.IDcompte
     })).body
+    await createOperation(user, courant.IDcompte, { IDcredit: termine.IDcredit, MontantOp: -100, DateOp: '2024-05-15' })
     await patch(`/api/credits/${termine.IDcredit}`, user.token, { Statut: 'termine' })
 
     const res = await get('/api/stats/recap', user.token)
@@ -276,18 +277,19 @@ describe('récap de la home', () => {
     expect(res.body.immobilier).toBe(270000)
     expect(res.body.restantCredit).toBe(700)
     expect(res.body.immobilierNet).toBe(269300)
+    expect(res.body.derniereMensualite).toBe('2024-04-15T00:00:00.000Z') // crédit actif seulement
     expect(res.body.epargne.map((p: any) => p.mois)).toEqual([6, 12, 24, 60])
     expect(res.body.epargne[0]).toMatchObject({ revenus: 3000, depenses: -1000, epargne: 2000, taux: 66.7 })
     expect(res.body.epargne[1]).toMatchObject({ revenus: 4000, depenses: -1000, epargne: 3000, taux: 75 })
 
     const vide = await get('/api/stats/recap', (await createUser()).token)
-    expect(vide.body).toMatchObject({ immobilier: 0, restantCredit: 0, immobilierNet: 0 })
+    expect(vide.body).toMatchObject({ immobilier: 0, restantCredit: 0, immobilierNet: 0, derniereMensualite: null })
     expect(vide.body.epargne[0].taux).toBeNull()
   })
 })
 
 describe('récap : mouvements depuis le 1er janvier', () => {
-  it('somme par compte des opérations de l\'année, échéances futures comprises', async () => {
+  it('somme par compte des opérations de l\'année, celles d\'après le 31 décembre à part', async () => {
     const user = await createUser()
     const a = await createCompte(user)
     const b = await createCompte(user)
@@ -295,9 +297,12 @@ describe('récap : mouvements depuis le 1er janvier', () => {
     await createOperation(user, a.IDcompte, { MontantOp: 1000, DateOp: `${year - 1}-12-31T23:00:00.000Z` }) // année précédente
     await createOperation(user, a.IDcompte, { MontantOp: 200, DateOp: `${year}-01-01T00:00:00.000Z` })
     await createOperation(user, a.IDcompte, { MontantOp: -50, DateOp: `${year}-12-31T00:00:00.000Z` })
+    await createOperation(user, a.IDcompte, { MontantOp: 70, DateOp: `${year + 1}-01-01T00:00:00.000Z` }) // année suivante
     await createOperation(user, b.IDcompte, { MontantOp: -30, DateOp: `${year - 1}-06-01T00:00:00.000Z` })
 
     const res = await get('/api/stats/recap', user.token)
-    expect(res.body.depuisJanvier).toEqual({ from: `${year}-01-01`, parCompte: [{ IDcompte: a.IDcompte, total: 150 }] })
+    expect(res.body.depuisJanvier).toEqual({
+      from: `${year}-01-01`, toExclusive: `${year + 1}-01-01`, parCompte: [{ IDcompte: a.IDcompte, total: 150, apres: 70 }]
+    })
   })
 })

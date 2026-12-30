@@ -7,13 +7,14 @@
     <account-header :class="{ 'is-login-page': route.name === 'Login' }" />
     <div class="container-flex">
       <div
+        v-touch:swipe.left="closeAccountList"
         class="left-panel"
         :class="{
           'mask-panel': !displayAccountList,
           'is-login-page': route.name === 'Login',
         }"
       >
-        <CompteList v-touch:swipe.left="closeAccountList" />
+        <CompteList />
       </div>
       <div
         v-touch:swipe.right="openAccountList"
@@ -162,7 +163,7 @@ hr {
   @media screen and (max-width: $mobile_BP_max_width) {
     margin-top: 0;
     width: 100%;
-    padding-top: 3px;
+    padding-top: calc(#{$header-height-and-margin} + 3px);
     padding-bottom: calc(#{$navbar-height-and-margin} + 5px);
   }
 }
@@ -205,8 +206,14 @@ hr {
 @media screen and (max-width: $mobile_BP_max_width) {
   .left-panel {
     z-index: 2;
-    position: absolute;
+    // Panneau opaque sur toute la hauteur, avec son propre défilement, sous l'en-tête et la barre d'onglets
+    position: fixed;
+    top: 0;
+    bottom: 0;
     left: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-primary);
     transition: 0.3s;
   }
 

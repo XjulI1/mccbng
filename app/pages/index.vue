@@ -40,43 +40,44 @@
         <template v-else>…</template>
       </span>
       <span
-        v-if="objectif && comptesCharges"
+        v-if="objectif && comptesCharges && annee"
         class="hero-goal"
       >
         <span class="goal-text">
-          <font-awesome-icon :icon="objectifAtteint ? 'check-circle' : 'exclamation-circle'" />
+          <font-awesome-icon :icon="annee.atteint ? 'check-circle' : 'exclamation-circle'" />
           <span>
-            <template v-if="objectifAtteint">Objectif annuel atteint : <Currency :amount="totalGlobal - objectif" /> d'avance</template>
-            <template v-else>Il manque <Currency :amount="objectif - totalGlobal" /> pour l'objectif annuel</template>
+            <template v-if="annee.atteint">Objectif annuel atteint : <Currency :amount="annee.fin - objectif" /> d'avance au 31 décembre</template>
+            <template v-else>Il manque <Currency :amount="objectif - annee.fin" /> au 31 décembre pour l'objectif annuel</template>
           </span>
         </span>
-        <template v-if="annee">
+        <span
+          class="goal-meter"
+          role="meter"
+          aria-label="Progression vers l'objectif annuel, du 1er janvier au 31 décembre"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="annee.progression"
+        >
           <span
-            class="goal-meter"
-            role="meter"
-            aria-label="Progression vers l'objectif annuel depuis le 1er janvier"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="annee.progression"
-          >
-            <span
-              class="goal-fill"
-              :class="objectifAtteint ? 'reached' : 'pending'"
-              :style="{ width: annee.progression + '%' }"
-            />
-          </span>
-          <span class="goal-ends">
-            <Currency :amount="annee.debut" />
-            <Currency :amount="objectif" />
-          </span>
-          <span class="goal-year">
-            Évolution depuis le 1er janvier :
-            <Currency
-              :amount="annee.variation"
-              :class="{ plus: annee.variation > 0 }"
-            />
-          </span>
-        </template>
+            class="goal-fill"
+            :class="annee.atteint ? 'reached' : 'pending'"
+            :style="{ width: annee.progression + '%' }"
+          />
+        </span>
+        <span class="goal-ends">
+          <Currency :amount="annee.debut" />
+          <Currency :amount="objectif" />
+        </span>
+        <span class="goal-year">
+          Total au 31 décembre : <Currency :amount="annee.fin" />
+        </span>
+        <span class="goal-year">
+          Évolution du 1er janvier au 31 décembre :
+          <Currency
+            :amount="annee.variation"
+            :class="{ plus: annee.variation > 0 }"
+          />
+        </span>
       </span>
     </button>
 
@@ -146,6 +147,12 @@
             <dd><Currency :amount="recap.immobilierNet" /></dd>
           </div>
         </dl>
+        <p
+          v-if="recap?.derniereMensualite"
+          class="card-date"
+        >
+          Dernière mensualité prise en compte : {{ jourLabel(recap.derniereMensualite) }}
+        </p>
       </section>
 
       <section
@@ -205,6 +212,12 @@
             </span>
           </li>
         </ul>
+        <p
+          v-if="finEpargne"
+          class="card-date"
+        >
+          Opérations prises en compte jusqu'au {{ finEpargne }}
+        </p>
       </section>
     </div>
   </div>
@@ -216,6 +229,7 @@
   import { NuxtLink } from '#components'
   import { fetchRecap } from '@/services/stats'
   import { API_URL } from '@/services/config'
+  import { progressionAnnuelle, type MouvementsAnnee } from '@/utils/objectif'
   import { useCompteStore } from '@/stores/compte'
   import { useDisplayStore } from '@/stores/display'
   import { useUserStore } from '@/stores/user'
@@ -232,8 +246,9 @@
     immobilier: number
     restantCredit: number
     immobilierNet: number
+    derniereMensualite: string | null
     epargne: Periode[]
-    depuisJanvier: { from: string; parCompte: { IDcompte: number; total: number }[] }
+    depuisJanvier: { from: string; toExclusive: string; parCompte: MouvementsAnnee[] }
   }
 
   const compteStore = useCompteStore()
@@ -267,20 +282,12 @@
 
   // Objectif annuel du profil (User.warningTotal)
   const objectif = computed(() => Number(userStore.warningTotal) || 0)
-  const objectifAtteint = computed(() => totalGlobal.value >= objectif.value)
 
-  // Progression de l'année : ce qui a été mis de côté depuis le 1er janvier, rapporté à ce qu'il restait à mettre de
-  // côté à cette date. Le total au 1er janvier = total actuel − opérations de l'année des mêmes comptes.
-  const annee = computed(() => {
-    if (!recap.value) return null
-    const parCompte = new Map(recap.value.depuisJanvier.parCompte.map(row => [row.IDcompte, row.total]))
-    const variation = Math.round(compteStore.globalCompte.reduce((sum, compte) => sum + (parCompte.get(compte.IDcompte) ?? 0), 0) * 100) / 100
-    const aMettreDeCote = Math.round((objectif.value - (totalGlobal.value - variation)) * 100) / 100
-    const progression = aMettreDeCote > 0
-      ? Math.min(100, Math.max(0, (variation / aMettreDeCote) * 100))
-      : (objectifAtteint.value ? 100 : 0)
-    return { debut: Math.round((totalGlobal.value - variation) * 100) / 100, variation, progression: Math.round(progression) }
-  })
+  // L'objectif se mesure au 31 décembre de l'année en cours, sans les opérations déjà générées pour l'année suivante
+  // (que le total global, lui, compte)
+  const annee = computed(() => recap.value
+    ? progressionAnnuelle(totalGlobal.value, objectif.value, compteStore.globalCompte, recap.value.depuisJanvier.parCompte)
+    : null)
 
   const epargne = computed(() => recap.value?.epargne ?? [])
   const semestre = computed(() => epargne.value.find(periode => periode.mois === 6))
@@ -314,6 +321,14 @@
     date.setUTCMonth(date.getUTCMonth() + offset)
     return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   }
+  const jourLabel = (date: string | Date) =>
+    new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+  // Toutes les périodes finissent avec le dernier mois complet : veille de `toExclusive`
+  const finEpargne = computed(() => {
+    const fin = epargne.value[0]?.toExclusive
+    return fin ? jourLabel(new Date(Date.parse(`${fin}T00:00:00.000Z`) - 86_400_000)) : ''
+  })
   const periodeLabel = (periode: Periode) => `De ${moisLabel(periode.from)} à ${moisLabel(periode.toExclusive, -1)}`
 </script>
 
@@ -586,6 +601,12 @@
       font-weight: 600;
     }
   }
+}
+
+.card-date {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 .savings {

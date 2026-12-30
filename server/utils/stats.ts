@@ -231,14 +231,16 @@ export const savingsRate = (revenus: number, depenses: number): number | null =>
   revenus > 0 ? Math.round(((revenus + depenses) / revenus) * 1000) / 10 : null
 
 // Récap de la home (le total global vient de la liste des comptes, côté front) : immobilier, capital restant dû des crédits actifs
-// (même calcul que remaining-balance), taux d'épargne par période (règle revenus / dépenses des Stats) et, par compte,
-// la somme des opérations datées depuis le 1er janvier (échéances futures comprises, comme les soldes) : le front en
-// déduit le total global au 1er janvier.
+// (même calcul que remaining-balance) avec la date de la dernière mensualité déduite, taux d'épargne par période (règle
+// revenus / dépenses des Stats) et, par compte, la somme des opérations de l'année en cours (`total`, échéances à venir
+// jusqu'au 31 décembre comprises) et celle des opérations datées après (`apres`) : le front en déduit le total global au
+// 1er janvier et au 31 décembre.
 export const recap = async (userID: number, compteIds: number[], today: Date) => {
   const periods = savingsPeriods(today)
   const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1))
   const ids = compteIds.length ? compteIds : [-1]
   const debutAnnee = firstOfMonth(today.getUTCFullYear(), 0)
+  const finAnnee = firstOfMonth(today.getUTCFullYear() + 1, 0)
   const [biens, credits, payments, months, annee] = await Promise.all([
     rawQuery<{ total: number | string | null }>(
       'SELECT ROUND(SUM(COALESCE(ValeurActuelle, PrixBienNu)), 2) AS total FROM Bien WHERE IDuser = ?',
@@ -266,10 +268,13 @@ export const recap = async (userID: number, compteIds: number[], today: Date) =>
       'GROUP BY m',
       [userID, ...ids, periods.at(-1)!.from, periods[0]!.toExclusive]
     ),
-    rawQuery<{ IDcompte: number; total: number | string }>(
-      'SELECT o.IDcompte, ROUND(SUM(o.MontantOp), 2) AS total FROM Operation o ' +
+    rawQuery<{ IDcompte: number; total: number | string; apres: number | string }>(
+      'SELECT o.IDcompte, ' +
+      'ROUND(SUM(CASE WHEN o.DateOp < ? THEN o.MontantOp ELSE 0 END), 2) AS total, ' +
+      'ROUND(SUM(CASE WHEN o.DateOp >= ? THEN o.MontantOp ELSE 0 END), 2) AS apres ' +
+      'FROM Operation o ' +
       `WHERE o.IDcompte IN (${placeholders(ids)}) AND o.DateOp >= ? GROUP BY o.IDcompte`,
-      [...ids, debutAnnee]
+      [finAnnee, finAnnee, ...ids, debutAnnee]
     )
   ])
 
@@ -278,17 +283,25 @@ export const recap = async (userID: number, compteIds: number[], today: Date) =>
     payments.filter(p => p.IDcredit === credit.IDcredit).map(p => ({ MontantOp: n(p.MontantOp), DateOp: new Date(p.DateOp) }))
   ).solde, 0))
   const immobilier = n(biens[0]?.total)
+  // `payments` est trié par date et s'arrête à aujourd'hui
+  const actifs = new Set(credits.map(credit => credit.IDcredit))
+  const derniereMensualite = payments.filter(p => actifs.has(p.IDcredit)).at(-1)
 
   return {
     immobilier,
     restantCredit,
     immobilierNet: round2(immobilier - restantCredit),
+    derniereMensualite: derniereMensualite ? new Date(derniereMensualite.DateOp).toISOString() : null,
     epargne: periods.map(({ mois, from, toExclusive }) => {
       const inPeriod = months.filter(row => row.m >= from && row.m < toExclusive)
       const revenus = round2(inPeriod.reduce((sum, row) => sum + n(row.income), 0))
       const depenses = round2(inPeriod.reduce((sum, row) => sum + n(row.expense), 0))
       return { mois, from, toExclusive, revenus, depenses, epargne: round2(revenus + depenses), taux: savingsRate(revenus, depenses) }
     }),
-    depuisJanvier: { from: debutAnnee, parCompte: annee.map(row => ({ IDcompte: Number(row.IDcompte), total: n(row.total) })) }
+    depuisJanvier: {
+      from: debutAnnee,
+      toExclusive: finAnnee,
+      parCompte: annee.map(row => ({ IDcompte: Number(row.IDcompte), total: n(row.total), apres: n(row.apres) }))
+    }
   }
 }
