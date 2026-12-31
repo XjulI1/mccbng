@@ -108,7 +108,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
 
 ### Configuration et UX
 - **Thèmes** : clair / sombre / système (composable `useTheme`), persistance `localStorage`, suivi du `prefers-color-scheme`, attribut `data-theme` sur `<html>`.
-- **PWA** : manifeste « MCCB NG », mode `standalone`, service worker `autoUpdate` via `@vite-pwa/nuxt`.
+- **Application installable** : manifeste statique « mCcBng » (`public/manifest.webmanifest`), mode `fullscreen`. Aucun usage hors ligne, donc aucun service worker enregistré.
 - **Mobile** : panneau gauche escamotable au swipe, layout responsive (breakpoint 768 px).
 - **Outils de debug** : intégration optionnelle d'Eruda (panneau dev mobile) chargé à la demande via `useDebugTools` et togglée dans `/config`.
 - Vue `/config` : recharger l'application, éditer le compte, basculer le thème, activer les outils de debug, se déconnecter.
@@ -121,7 +121,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
 
 | Couche       | Technologies |
 |--------------|--------------|
-| Frontend     | Nuxt 4 (SPA, `ssr: false`, `compatibilityVersion: 5`, auto-imports désactivés), Vue 3.5, Pinia, TypeScript 5, SCSS, Highcharts 12, FontAwesome, `vue3-touch-events`, `@vite-pwa/nuxt`, Vitest |
+| Frontend     | Nuxt 4 (SPA, `ssr: false`, `compatibilityVersion: 5`, auto-imports désactivés), Vue 3.5, Pinia, TypeScript 5, SCSS, Highcharts 12, FontAwesome, `vue3-touch-events`, Vitest |
 | API          | Serveur Nitro de Nuxt (Node.js ≥ 26, TypeScript 5), Drizzle ORM + `mysql2`, Zod, `jsonwebtoken`, `bcryptjs`, `nuxt-security` |
 | Base données | MariaDB 10.11 (InnoDB, utf8mb4, migrations SQL versionnées : voir `docs/db-migrations.md`) |
 | Build / déploiement | Docker (multi-stage), Node/Nitro, `pnpm` |
@@ -137,7 +137,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
                                 ▼
    ┌──────────────────────────────────────────────────┐
    │   Nuxt / Nitro (port 8080)                       │
-   │   - SPA + service worker                         │
+   │   - SPA                                          │
    │   - API REST /api/**  (server/api)         │
    │   - middleware CSRF + JWT, Zod, erreurs JSON     │
    │   - nuxt-security : en-têtes, CSP, rate-limit    │
@@ -178,7 +178,7 @@ server/
 ### Architecture frontend (`app/`)
 
 ```
-nuxt.config.ts          → ssr:false, compatibilityVersion 5, auto-imports off, PWA, SCSS global
+nuxt.config.ts          → ssr:false, compatibilityVersion 5, auto-imports off, SCSS global
 server/                → API REST hébergée par Nitro (voir plus haut)
 app/app.vue            → layout : AccountHeader (top) + CompteList (gauche) + NuxtPage + NavBar (bas)
 app/pages/             → routes file-based ; les overlays sont des pages enfants (RouteOverTheContent)
@@ -198,7 +198,7 @@ app/assets/styles/     → variables.scss + theme.css (custom properties) + main
 **Nuxt / PWA** :
 - Le front appelle l'API en chemin relatif (`/api/**`), servie par le même serveur Nitro.
 - Aucun auto-import : tous les `ref`, `useRoute`, `defineStore`, composants… sont importés explicitement.
-- Service worker auto-update (`service-worker.js`), manifeste `MCCB NG` / `MCCB`, icônes 192/512 ; le shell SPA est prérendu pour le fallback de navigation.
+- Manifeste statique (`public/manifest.webmanifest`), icônes 48 à 512. `public/service-worker.js` ne fait que désinstaller le service worker des anciennes versions.
 - Production : image Node qui exécute la sortie Nitro (`.output/server/index.mjs`), port 8080.
 
 ### Flux d'authentification

@@ -31,7 +31,7 @@ pnpm lint:check         # ESLint check only
 
 ```
 nuxt.config.ts          → ssr:false, compatibilityVersion 5, imports.autoImport:false, components:{dirs:[]},
-                          SCSS additionalData, PWA (@vite-pwa/nuxt), head metadata, devServer port 8080
+                          SCSS additionalData, head metadata (manifest link), devServer port 8080
 app/app.vue             → Root layout: AccountHeader (top) + CompteList (left) + <NuxtPage /> + NavBar (bottom)
 app/pages/              → File-based routes (see below)
 app/middleware/auth.global.ts → Global auth guard
@@ -43,7 +43,7 @@ server/                → REST API hosted by Nitro (see "Server (Nitro API)")
 **No auto-imports.** Import everything explicitly:
 - `ref`, `computed`, `watch`, `onMounted`… from `vue`;
 - `useRoute`, `useRouter`, `definePageMeta`, `defineNuxtPlugin`, `defineNuxtRouteMiddleware`, `navigateTo` from `#imports`;
-- Nuxt components such as `NuxtPage`, `NuxtPwaManifest` from `#components`;
+- Nuxt components such as `NuxtPage` from `#components`;
 - stores from `@/stores/<name>`, services from `@/services/<name>`. `@` is `app/`.
 
 `app.vue` calls `useGlobalTheme()` and `useGlobalDebugTools().initDebugTools()` on setup. The user, account list and categories are loaded by `hydrateSession` (`app/services/session.ts`), called from the auth middleware and from `login.vue`, so pages and forms (deep links included) find the stores filled at setup.
@@ -241,9 +241,9 @@ API layer built on the native `fetch` API via the small wrapper in `services/htt
 - **`theme.css`** — CSS custom properties for light + dark (`@media (prefers-color-scheme: dark)` and `html[data-theme="dark"]`).
 - **`main.css`** — global resets and utilities, registered in `nuxt.config.ts` `css`.
 
-### PWA (`@vite-pwa/nuxt`)
+### Installable app (no offline use)
 
-Configured under `pwa` in `nuxt.config.ts`: manifest `mCloud Compte and Budget` / `mCcBng` (`fullscreen`, portrait, theme `#4DBA87`, background `#000000`, icons 48 to 512), service worker `service-worker.js` with `registerType: 'autoUpdate'`, `navigateFallback: '/'` with `/api/**` denied. The SPA shell is prerendered (`nitro.prerender.routes: ['/']`) so the service worker can precache it. `<NuxtPwaManifest />` in `app.vue` injects the manifest link. `public/` holds the icons and favicon.
+Static manifest `public/manifest.webmanifest`: `mCloud Compte and Budget` / `mCcBng` (`fullscreen`, portrait, theme `#4DBA87`, background `#000000`, icons 48 to 512), linked from `app.head` in `nuxt.config.ts`. The app has no offline use and registers no service worker. `public/service-worker.js` only cleans up the one installed by older versions (deletes its caches, unregisters, reloads the open pages); keep it as long as a device may still have it. The SPA shell is prerendered (`nitro.prerender.routes: ['/']`). `public/` also holds the icons and favicon.
 
 ### Server (Nitro API)
 
@@ -288,7 +288,7 @@ server/
 ## Dependencies
 
 ### Runtime
-- `nuxt` 4, `vue` ^3.5, `pinia` + `@pinia/nuxt`, `@vite-pwa/nuxt`, `nuxt-security`
+- `nuxt` 4, `vue` ^3.5, `pinia` + `@pinia/nuxt`, `nuxt-security`
 - Server: `drizzle-orm` + `mysql2`, `zod`, `jsonwebtoken`, `bcryptjs`, `@anthropic-ai/sdk` (pinned, LLM import)
 - `heic-to` — HEIC photos converted to JPEG in the browser (lazy-loaded)
 - `highcharts` ^12.2 — charts

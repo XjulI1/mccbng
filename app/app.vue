@@ -39,9 +39,8 @@
 
 <script setup lang="ts">
   import { computed, watch } from 'vue'
-  import { useHead, useRoute } from '#imports'
+  import { useRoute } from '#imports'
   import { NuxtPage } from '#components'
-  import { pwaInfo } from 'virtual:pwa-info'
   import { useDisplayStore } from '@/stores/display'
   import { useGlobalTheme } from '@/composables/useTheme'
   import { useGlobalDebugTools } from '@/composables/useDebugTools'
@@ -54,14 +53,6 @@
 
   const route = useRoute()
 
-  // Lien vers le manifest PWA. Le composant <NuxtPwaManifest /> a un setup asynchrone qui fait planter
-  // le démontage lors de la redirection initiale vers /login, d'où ce useHead synchrone.
-  if (pwaInfo?.webManifest) {
-    const { href, useCredentials } = pwaInfo.webManifest
-    useHead({
-      link: [{ rel: 'manifest', href, ...(useCredentials ? { crossorigin: 'use-credentials' as const } : {}) }]
-    })
-  }
   const displayStore = useDisplayStore()
 
   // Initialisation du système de thème

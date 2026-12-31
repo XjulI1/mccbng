@@ -27,6 +27,6 @@ allowBuilds:
   'unrs-resolver': false
 
 # Dépréciations transitives sans correctif amont (dernières versions stables) :
-# glob@11 via workbox-build (@vite-pwa/nuxt), glob@13 via js-beautify (@vue/test-utils)
+# glob@13 via js-beautify (@vue/test-utils)
 allowedDeprecatedVersions:
-  glob: '11 || 13'
+  glob: '13'
