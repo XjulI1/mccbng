@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
-import { setResponseStatus } from 'h3'
+import { setResponseStatus } from 'nuxt/server'
 import { getDb } from '../../db/client'
 import { users } from '../../db/schema'
 import { clearAuthCookie } from '../../utils/auth'

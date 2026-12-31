@@ -1,4 +1,4 @@
-import { getRequestHeader } from 'h3'
+import { getRequestHeader } from 'nuxt/server'
 import { z } from 'zod'
 import { signToken, setAuthCookie } from '../../utils/auth'
 import { getTrustedIp } from '../../utils/client-ip'

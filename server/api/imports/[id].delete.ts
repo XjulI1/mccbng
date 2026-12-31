@@ -1,4 +1,4 @@
-import { setResponseStatus } from 'h3'
+import { setResponseStatus } from 'nuxt/server'
 import { defineApiHandler } from '../../utils/errors'
 import { deleteLot } from '../../utils/import/lots'
 import { getCurrentUserId } from '../../utils/scope'

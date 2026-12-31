@@ -8,7 +8,7 @@ const runtime = vi.hoisted(() => ({
   anthropic: { apiKey: 'sk-runtime', baseUrl: 'http://anthropic.local', model: 'claude-haiku-5-5', effort: 'high' }
 }))
 
-vi.mock('nitropack/runtime', () => ({ useRuntimeConfig: () => runtime }))
+vi.mock('nuxt/server', () => ({ useRuntimeConfig: () => runtime }))
 
 const DB = { host: 'h', port: 3306, user: 'u', password: 'p', name: 'n' }
 const resolve = (config: ServerRuntimeConfig, production = false) => resolveConfig({ db: DB, ...config }, { production })

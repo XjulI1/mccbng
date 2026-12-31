@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { eq } from 'drizzle-orm'
-import { getCookie, setCookie, type H3Event } from 'h3'
+import { getCookie, setCookie, type RequestEvent } from 'nuxt/server'
 import { getDb } from '../db/client'
 import { users } from '../db/schema'
 import { getConfig } from './config'
@@ -21,8 +21,8 @@ export interface AuthProfile {
   tv: number
 }
 
-declare module 'h3' {
-  interface H3EventContext {
+declare module 'nuxt/schema' {
+  interface RequestEventContext {
     auth?: AuthProfile
   }
 }
@@ -52,7 +52,7 @@ export const verifyToken = (token: string): AuthProfile => {
 }
 
 // Authentifie la requête par le cookie HttpOnly (seul support de session) et vérifie que le jeton n'a pas été révoqué.
-export const authenticate = async (event: H3Event): Promise<AuthProfile> => {
+export const authenticate = async (event: RequestEvent): Promise<AuthProfile> => {
   if (event.context.auth) return event.context.auth
   const token = getCookie(event, AUTH_COOKIE_NAME)
   if (!token) throw unauthorized(INVALID_TOKEN)
@@ -66,7 +66,7 @@ export const authenticate = async (event: H3Event): Promise<AuthProfile> => {
 }
 
 // Profil déjà authentifié par le middleware (server/middleware/auth.ts).
-export const requireAuth = (event: H3Event): AuthProfile => {
+export const requireAuth = (event: RequestEvent): AuthProfile => {
   if (!event.context.auth) throw unauthorized(INVALID_TOKEN)
   return event.context.auth
 }
@@ -78,9 +78,9 @@ const cookieOptions = () => ({
   secure: getConfig().isProduction
 })
 
-export const setAuthCookie = (event: H3Event, token: string) =>
+export const setAuthCookie = (event: RequestEvent, token: string) =>
   setCookie(event, AUTH_COOKIE_NAME, token, { ...cookieOptions(), maxAge: getConfig().jwt.ttlSeconds })
 
-export const clearAuthCookie = (event: H3Event) => {
+export const clearAuthCookie = (event: RequestEvent) => {
   setCookie(event, AUTH_COOKIE_NAME, '', { ...cookieOptions(), maxAge: 0 })
 }

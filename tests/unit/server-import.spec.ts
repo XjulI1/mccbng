@@ -7,7 +7,7 @@ import { applyCorrespondances, cleSource, normalizeLignes } from '../../server/u
 import { buildContextText } from '../../server/utils/import/prompt'
 import type { ExtractionInput, LigneExtraite } from '../../server/utils/import/types'
 
-vi.mock('nitropack/runtime', () => ({
+vi.mock('nuxt/server', () => ({
   useRuntimeConfig: () => ({
     db: { host: 'h', port: 3306, user: 'u', password: 'p', name: 'n' },
     jwt: { secret: 's', ttlSeconds: 3600 },

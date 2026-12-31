@@ -1,6 +1,6 @@
 import { and, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
 import type { MySqlTable } from 'drizzle-orm/mysql-core'
-import { getQuery, getRouterParam, setResponseStatus, type H3Event } from 'h3'
+import { getQuery, getRouterParam, setResponseStatus, type RequestEvent } from 'nuxt/server'
 import type { ZodType } from 'zod'
 import { getDb, type Db } from '../db/client'
 import { methodNotAllowed, notFound } from './errors'
@@ -18,27 +18,27 @@ export interface CrudResource {
   table: MySqlTable
   pk: string
   /** Scope appliqué aux lectures (liste, count, get) */
-  readScope?: (event: H3Event) => Promise<SQL | undefined> | SQL | undefined
+  readScope?: (event: RequestEvent) => Promise<SQL | undefined> | SQL | undefined
   /** Scope appliqué aux écritures (défaut : readScope) */
-  writeScope?: (event: H3Event) => Promise<SQL | undefined> | SQL | undefined
+  writeScope?: (event: RequestEvent) => Promise<SQL | undefined> | SQL | undefined
   create: ZodType<Row>
   patch: ZodType<Row>
   /** Valeurs par défaut appliquées côté application (la base peut ne pas les porter) */
   defaults?: Row
   /** Champs imposés par le serveur à la création et au remplacement (ex. IDuser) */
-  forced?: (event: H3Event) => Row
+  forced?: (event: RequestEvent) => Row
   /** Contrôles de propriété sur les références (IDcompte, IDcredit…) avant écriture */
-  validate?: (event: H3Event, data: Row) => Promise<void>
+  validate?: (event: RequestEvent, data: Row) => Promise<void>
   /** Colonnes conservées lors d'un PUT si le client ne les fournit pas (liens gérés par le serveur) */
   preserve?: string[]
   /** Relations disponibles via filter.include */
   relations?: Record<string, (rows: Row[]) => Promise<Row[]>>
   /** Remplace la création par défaut (cascades) */
-  onCreate?: (event: H3Event, data: Row, tx: Tx) => Promise<Row>
+  onCreate?: (event: RequestEvent, data: Row, tx: Tx) => Promise<Row>
   /** Vérifications / cascades avant suppression */
-  onDelete?: (event: H3Event, existing: Row, tx: Tx) => Promise<void>
+  onDelete?: (event: RequestEvent, existing: Row, tx: Tx) => Promise<void>
   /** Propagation après un PATCH ou un PUT unitaire (before = ligne avant, after = ligne relue après écriture) */
-  onUpdate?: (event: H3Event, before: Row, after: Row, tx: Tx) => Promise<void>
+  onUpdate?: (event: RequestEvent, before: Row, after: Row, tx: Tx) => Promise<void>
   /** Refus d'écrire (PUT, PATCH, DELETE unitaires) sur une ligne existante gérée ailleurs : lève une HttpError */
   assertWritable?: (existing: Row) => void
   /** Restriction supplémentaire du PATCH en masse */
@@ -49,7 +49,7 @@ export interface CrudResource {
 
 const col = (resource: CrudResource, name: string) => (getTableColumns(resource.table) as Record<string, any>)[name]
 
-const scopeOf = async (resource: CrudResource, event: H3Event, write: boolean) =>
+const scopeOf = async (resource: CrudResource, event: RequestEvent, write: boolean) =>
   await (write ? (resource.writeScope ?? resource.readScope) : resource.readScope)?.(event)
 
 const combine = (...parts: (SQL | undefined)[]) => and(...parts.filter((p): p is SQL => !!p))
@@ -59,7 +59,7 @@ const withRelations = async (resource: CrudResource, rows: Row[], include: strin
   return rows
 }
 
-export const findOwned = async (resource: CrudResource, event: H3Event, id: number, write: boolean): Promise<Row> => {
+export const findOwned = async (resource: CrudResource, event: RequestEvent, id: number, write: boolean): Promise<Row> => {
   const where = combine(eq(col(resource, resource.pk), id), await scopeOf(resource, event, write))
   const [row] = await getDb().select().from(resource.table).where(where).limit(1)
   if (!row) throw notFound(`${resource.label} ${id} not found`)
@@ -78,7 +78,7 @@ const replacementValues = (resource: CrudResource, data: Row): Row => {
 }
 
 // Mise à jour unitaire, suivie de la propagation éventuelle (onUpdate) sur la ligne relue.
-const update = async (resource: CrudResource, event: H3Event, id: number, before: Row, values: Row) => {
+const update = async (resource: CrudResource, event: RequestEvent, id: number, before: Row, values: Row) => {
   const where = eq(col(resource, resource.pk), id)
   if (!resource.onUpdate) {
     await getDb().update(resource.table).set(values as never).where(where)
@@ -94,7 +94,7 @@ const update = async (resource: CrudResource, event: H3Event, id: number, before
 const clean = (data: Row): Row => Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined))
 
 export const crudHandlers = {
-  async list(resource: CrudResource, event: H3Event) {
+  async list(resource: CrudResource, event: RequestEvent) {
     const filter = parseFilter(getQuery(event).filter, resource.table, {
       relations: Object.keys(resource.relations ?? {}),
       pk: resource.pk
@@ -107,13 +107,13 @@ export const crudHandlers = {
     return withRelations(resource, (await query) as Row[], filter.include)
   },
 
-  async count(resource: CrudResource, event: H3Event) {
+  async count(resource: CrudResource, event: RequestEvent) {
     const where = combine(parseWhere(getQuery(event).where, resource.table), await scopeOf(resource, event, false))
     const [row] = await getDb().select({ count: sql<number>`count(*)` }).from(resource.table).where(where)
     return { count: Number(row?.count ?? 0) }
   },
 
-  async get(resource: CrudResource, event: H3Event) {
+  async get(resource: CrudResource, event: RequestEvent) {
     const id = idParam(event)
     const filter = parseFilter(getQuery(event).filter, resource.table, { relations: Object.keys(resource.relations ?? {}) })
     const row = await findOwned(resource, event, id, false)
@@ -121,7 +121,7 @@ export const crudHandlers = {
     return withRel
   },
 
-  async create(resource: CrudResource, event: H3Event) {
+  async create(resource: CrudResource, event: RequestEvent) {
     const parsed = await parseBody(event, resource.create)
     const data = { ...resource.defaults, ...clean(parsed), ...resource.forced?.(event) }
     await resource.validate?.(event, data)
@@ -133,7 +133,7 @@ export const crudHandlers = {
     })
   },
 
-  async updateAll(resource: CrudResource, event: H3Event) {
+  async updateAll(resource: CrudResource, event: RequestEvent) {
     const data = clean(await parseBody(event, resource.patch))
     await resource.validate?.(event, data)
     const where = combine(parseWhere(getQuery(event).where, resource.table), await scopeOf(resource, event, true), resource.bulkScope?.())
@@ -142,7 +142,7 @@ export const crudHandlers = {
     return { count: (result as unknown as { affectedRows: number }).affectedRows }
   },
 
-  async patchById(resource: CrudResource, event: H3Event) {
+  async patchById(resource: CrudResource, event: RequestEvent) {
     const id = idParam(event)
     const data = clean(await parseBody(event, resource.patch))
     const existing = await findOwned(resource, event, id, true)
@@ -153,7 +153,7 @@ export const crudHandlers = {
     return null
   },
 
-  async replaceById(resource: CrudResource, event: H3Event) {
+  async replaceById(resource: CrudResource, event: RequestEvent) {
     const id = idParam(event)
     const parsed = await parseBody(event, resource.create)
     const existing = await findOwned(resource, event, id, true)
@@ -165,7 +165,7 @@ export const crudHandlers = {
     return null
   },
 
-  async deleteById(resource: CrudResource, event: H3Event) {
+  async deleteById(resource: CrudResource, event: RequestEvent) {
     const id = idParam(event)
     const existing = await findOwned(resource, event, id, true)
     resource.assertWritable?.(existing)
@@ -187,11 +187,11 @@ export const resolveResource = (registry: Record<string, CrudResource>, name: st
 }
 
 // Exécute une action CRUD si la ressource l'expose (405 sinon).
-export const runCrudAction = (resource: CrudResource, action: CrudAction, event: H3Event) => {
+export const runCrudAction = (resource: CrudResource, action: CrudAction, event: RequestEvent) => {
   if (resource.actions && !resource.actions.includes(action)) {
-    throw methodNotAllowed(`${event.method} is not allowed on ${resource.label}`)
+    throw methodNotAllowed(`${event.req.method} is not allowed on ${resource.label}`)
   }
   return crudHandlers[action](resource, event)
 }
 
-export const routeResourceName = (event: H3Event) => getRouterParam(event, 'resource')
+export const routeResourceName = (event: RequestEvent) => getRouterParam(event, 'resource', { decode: true })

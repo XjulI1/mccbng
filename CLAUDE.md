@@ -110,7 +110,7 @@ User scoping uses two patterns:
 | `NUXT_ANTHROPIC_MODEL`, `NUXT_ANTHROPIC_EFFORT` | no | LLM import model (default `claude-opus-5-5`) and effort (default `low`) |
 | `NUXT_ANTHROPIC_BASE_URL` | no | Claude API base URL (the API tests point it to `tests/support/anthropic-mock.ts`) |
 
-The keys and their defaults are declared in `runtimeConfig` (`nuxt.config.ts`) and read only through `getConfig()` (`server/utils/config.ts`, `useRuntimeConfig()`), never from `process.env`: a `NUXT_*` variable overrides its key at runtime (`db.name` ← `NUXT_DB_NAME`, `jwt.ttlSeconds` ← `NUXT_JWT_TTL_SECONDS`), nothing is read at build time. Production is detected with `import.meta.dev`, not `NODE_ENV`.
+The keys and their defaults are declared in `runtimeConfig` (`nuxt.config.ts`) and read only through `getConfig()` (`server/utils/config.ts`, `useRuntimeConfig()`), never from `process.env`: a `NUXT_*` variable overrides its key at runtime (`db.name` ← `NUXT_DB_NAME`, `jwt.ttlSeconds` ← `NUXT_JWT_TTL_SECONDS`), nothing is read at build time. Each variable is converted to the type of its default (`''` keeps a string as is, literal quotes included); the server does not start when a numeric one (`NUXT_DB_PORT`, `NUXT_JWT_TTL_SECONDS`) is not a number. Production is detected with `import.meta.dev`, not `NODE_ENV`.
 
 In development they can live in `.env`. The scripts, which run outside Nuxt, that access the database (`scripts/db-migrate.mjs`, `scripts/hash-legacy-secrets.mjs`, `scripts/diagnose-recurrentes.mjs`, `scripts/check-amounts.mjs`) also load the root `.env` through `scripts/load-env.mjs` (or the file named by `ENV_FILE`); variables already set in the environment take precedence. Nothing is baked into the Docker image, and the server refuses to start in production when a required variable is missing.
 
@@ -127,6 +127,7 @@ Registry: `dockregistry.xju.fr/mccbng/front` with `staging` and `latest` tags. T
 ## Code Conventions
 
 - API routes live in `server/api/` (Nitro file-based routing) and are wrapped in `defineApiHandler` so every error uses the uniform `{ error: { statusCode, name, message } }` format.
+- Server code imports its handler and helpers from `nuxt/server` (`defineHandler`, `RequestEvent`, `event.req.method`, `event.url`…), never from `h3` or `nitropack`, so that it runs on Nitro v2 (current engine) and Nitro v3 (Nuxt 5). `getRouterParam` returns the raw value there: pass `{ decode: true }`. Server plugins use `defineServerPlugin` (`server/utils/server-plugin.ts`).
 - Every protected route resolves the user with `getCurrentUserId(event)` (`server/utils/scope.ts`) and applies a scope (`readScope`/`writeScope`, `compteScope`, `assertCompteOwned`) before reading or writing.
 - Request bodies and query parameters are validated with Zod; defaults are applied in code (production SQL defaults differ from the models).
 - Raw SQL must be parameterised (`rawQuery(sql, params)` in `server/utils/sql.ts`).

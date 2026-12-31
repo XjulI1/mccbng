@@ -1,4 +1,4 @@
-import { setResponseStatus } from 'h3'
+import { setResponseStatus } from 'nuxt/server'
 import { z } from 'zod'
 import { defineApiHandler } from '../../../utils/errors'
 import { validateLot } from '../../../utils/import/lots'

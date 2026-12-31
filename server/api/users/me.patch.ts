@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm'
-import { setResponseStatus } from 'h3'
+import { setResponseStatus } from 'nuxt/server'
 import { z } from 'zod'
 import { getDb } from '../../db/client'
 import { users } from '../../db/schema'

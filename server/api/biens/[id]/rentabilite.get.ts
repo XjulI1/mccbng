@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
 import { getDb } from '../../../db/client'
 import { operations, type biens } from '../../../db/schema'
 import { findOwned } from '../../../utils/crud'
@@ -10,7 +10,7 @@ import { bienResource } from '../../../utils/resources'
 import { compteScope } from '../../../utils/scope'
 import { idParam } from '../../../utils/validate'
 
-const paidOnLinkedCredit = async (event: H3Event, IDcredit: number | null) => {
+const paidOnLinkedCredit = async (event: RequestEvent, IDcredit: number | null) => {
   const credit = IDcredit ? await ownedCredit(event, IDcredit) : undefined
   return credit ? paidOnCredit(credit, await findCreditPayments(event, credit.IDcredit)) : null
 }
