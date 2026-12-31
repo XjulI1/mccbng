@@ -1,8 +1,8 @@
-import { getQuery, getRouterParam, readBody, type H3Event } from 'h3'
+import { getQuery, getRouterParam, readBody, type RequestEvent } from 'nuxt/server'
 import { z, type ZodType } from 'zod'
 import { badRequest } from './errors'
 
-export const parseBody = async <S extends ZodType>(event: H3Event, schema: S): Promise<z.output<S>> => {
+export const parseBody = async <S extends ZodType>(event: RequestEvent, schema: S): Promise<z.output<S>> => {
   let body: unknown
   try {
     body = await readBody(event)
@@ -23,14 +23,14 @@ export const numericOneOf = <T extends number>(...values: [T, T, ...T[]]) =>
   z.preprocess(toNumber, z.union(values.map(v => z.literal(v)) as unknown as [z.ZodLiteral<T>, z.ZodLiteral<T>]))
 export const boolish = z.union([z.boolean(), z.literal(0), z.literal(1)]).transform(v => Boolean(v))
 
-export const idParam = (event: H3Event, name = 'id'): number => {
-  const raw = getRouterParam(event, name)
+export const idParam = (event: RequestEvent, name = 'id'): number => {
+  const raw = getRouterParam(event, name, { decode: true })
   const id = Number(raw)
   if (!raw || !Number.isInteger(id)) throw badRequest(`Invalid ${name}`)
   return id
 }
 
-export const queryNumber = (event: H3Event, name: string): number | undefined => {
+export const queryNumber = (event: RequestEvent, name: string): number | undefined => {
   const raw = getQuery(event)[name]
   if (raw === undefined || raw === '' ) return undefined
   const value = Number(Array.isArray(raw) ? raw[0] : raw)
@@ -38,7 +38,7 @@ export const queryNumber = (event: H3Event, name: string): number | undefined =>
   return value
 }
 
-export const queryString = (event: H3Event, name: string): string | undefined => {
+export const queryString = (event: RequestEvent, name: string): string | undefined => {
   const raw = getQuery(event)[name]
   if (raw === undefined) return undefined
   return String(Array.isArray(raw) ? raw[0] : raw)

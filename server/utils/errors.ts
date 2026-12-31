@@ -1,5 +1,5 @@
 import { ZodError } from 'zod'
-import { defineEventHandler, getRequestURL, setResponseStatus, type EventHandlerRequest, type EventHandler, type H3Event } from 'h3'
+import { defineHandler, getRequestURL, setResponseStatus, type EventHandler, type RequestEvent } from 'nuxt/server'
 
 export class HttpError extends Error {
   constructor(public statusCode: number, public errorName: string, message: string) {
@@ -47,15 +47,15 @@ export const toErrorBody = (error: unknown, logContext = ''): { statusCode: numb
   return { statusCode: 500, body: { error: { statusCode: 500, name: NAMES[500]!, message: 'Internal Server Error' } } }
 }
 
-export const errorResponse = (event: H3Event, error: unknown): ErrorBody => {
-  const { statusCode, body } = toErrorBody(error, `${event.method} ${getRequestURL(event).pathname}`)
+export const errorResponse = (event: RequestEvent, error: unknown): ErrorBody => {
+  const { statusCode, body } = toErrorBody(error, `${event.req.method} ${getRequestURL(event).pathname}`)
   setResponseStatus(event, statusCode)
   return body
 }
 
-// Équivalent de defineEventHandler qui garantit le format d'erreur { error: { statusCode, name, message } }.
-export const defineApiHandler = <T = unknown>(handler: (event: H3Event<EventHandlerRequest>) => T | Promise<T>): EventHandler<EventHandlerRequest, Promise<T | ErrorBody>> =>
-  defineEventHandler(async (event) => {
+// Équivalent de defineHandler (nuxt/server) qui garantit le format d'erreur { error: { statusCode, name, message } }.
+export const defineApiHandler = <T = unknown>(handler: (event: RequestEvent) => T | Promise<T>): EventHandler<Promise<T | ErrorBody>> =>
+  defineHandler(async (event) => {
     try {
       return await handler(event)
     } catch (error) {

@@ -1,13 +1,13 @@
 import { isIPv6 } from 'node:net'
-import { getRequestHeader, getRequestIP, type H3Event } from 'h3'
+import { getRequestHeader, getRequestIP, type RequestEvent } from 'nuxt/server'
 
 // En-tête posé par le reverse proxy de confiance. Chaîne : client → Cloudflare → proxy inversé Synology DSM → conteneur ;
 // DSM recopie dans X-Real-IP l'IP client fournie par Cloudflare (`X-Real-IP $http_cf_connecting_ip`), voir docs/exploitation.md.
 // `X-Forwarded-For` n'est jamais lu : sa première valeur est fournie par le client.
 export const TRUSTED_IP_HEADER = 'x-real-ip'
 
-declare module 'h3' {
-  interface H3EventContext {
+declare module 'nuxt/schema' {
+  interface RequestEventContext {
     /** IP complète du client (journal), avant réduction en clé de rate-limit */
     clientIp?: string
   }
@@ -40,5 +40,5 @@ export const rateLimitKey = (raw: string): string => {
 }
 
 // IP complète du client (pour le journal) : posée par server/plugins/client-ip.ts, sinon en-tête ou socket.
-export const getTrustedIp = (event: H3Event): string =>
+export const getTrustedIp = (event: RequestEvent): string =>
   event.context.clientIp || getRequestHeader(event, TRUSTED_IP_HEADER) || getRequestIP(event) || ''

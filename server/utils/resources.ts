@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
-import { getRouterParam } from 'h3'
+import { getRouterParam } from 'nuxt/server'
 import { z } from 'zod'
 import {
   banques, biens, categories, comptes, credits, operationRecurrentes, operations
@@ -243,7 +243,7 @@ const assertCreditFree = async (event: ApiEvent, data: { IDcredit?: number | nul
     .where(and(
       eq(biens.IDcredit, data.IDcredit),
       eq(biens.IDuser, userId(event)),
-      ne(biens.IDbien, Number(getRouterParam(event, 'id')) || 0)
+      ne(biens.IDbien, Number(getRouterParam(event, 'id', { decode: true })) || 0)
     )).limit(1)
   if (other) throw conflict(`Credit ${data.IDcredit} already finances bien ${other.id}`)
 }

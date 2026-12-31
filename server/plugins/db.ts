@@ -1,6 +1,6 @@
-import { defineNitroPlugin } from 'nitropack/runtime'
 import { closeDb } from '../db/client'
+import { defineServerPlugin } from '../utils/server-plugin'
 
-export default defineNitroPlugin((nitroApp) => {
-  nitroApp.hooks.hook('close', closeDb)
+export default defineServerPlugin((app) => {
+  app.hooks.hook('close', closeDb)
 })

@@ -1,4 +1,4 @@
-import { getRequestURL } from 'h3'
+import { getRequestURL } from 'nuxt/server'
 import { defineApiHandler } from '../utils/errors'
 
 // Santé publique : aucune donnée de la requête (en-têtes, IP) n'est renvoyée.

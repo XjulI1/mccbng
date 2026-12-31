@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { useRuntimeConfig } from 'nitropack/runtime'
+import { useRuntimeConfig } from 'nuxt/server'
 
 export type AnthropicEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
@@ -10,7 +10,7 @@ export type AppConfig = {
   isProduction: boolean
 }
 
-/** Server keys of the Nuxt runtime config, overridable at run time by the `NUXT_*` variables (values parsed by destr). */
+/** Server keys of the Nuxt runtime config, overridable at run time by the `NUXT_*` variables (converted by Nuxt to the type of their default in `nuxt.config.ts`). */
 export type ServerRuntimeConfig = {
   db?: { host?: unknown; port?: unknown; user?: unknown; password?: unknown; name?: unknown }
   jwt?: { secret?: unknown; ttlSeconds?: unknown }
