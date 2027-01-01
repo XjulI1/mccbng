@@ -60,6 +60,7 @@ L'application est un package `pnpm` unique (à la racine du dépôt) : une SPA N
   - Somme mensuelle des dépenses (`GET /api/operations/sumByUserByMonth`).
   - Répartition par catégorie en **camembert Highcharts** (`GET /api/operations/sumCategoriesByUserByMonth`).
   - **Évolution temporelle** des soldes (global, retraite, disponible) en time series (`GET /api/stats/evolutionSolde`).
+  - **Taux d'épargne** de l'année : courbe mensuelle et taux calculé sur les totaux des mois complets, comme sur la home (`app/utils/epargne.ts`), et non sur la moyenne des taux mensuels.
   - Sélecteurs mois / année.
 
 ### Crédits (emprunts)

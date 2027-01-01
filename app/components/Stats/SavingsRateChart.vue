@@ -6,23 +6,17 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onMounted } from 'vue'
+  import { ref, watch, onMounted } from 'vue'
   import Highcharts from 'highcharts'
 
   const props = defineProps<{
     rates:(number | null)[]
+    // Taux de l'année sur les mois complets, null si aucun
+    annualRate: number | null
   }>()
 
   const chartEl = ref<HTMLElement | null>(null)
   const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
-
-  const average = computed(() => {
-    const valid = (props.rates ?? []).filter(
-      (r): r is number => typeof r === 'number'
-    )
-    if (valid.length === 0) return null
-    return Math.round((valid.reduce((s, r) => s + r, 0) / valid.length) * 100) / 100
-  })
 
   const buildChart = () => {
     if (!chartEl.value) return
@@ -33,13 +27,13 @@
       xAxis: { categories: months },
       yAxis: {
         title: { text: '%' },
-        plotLines: average.value !== null
+        plotLines: props.annualRate !== null
           ? [{
-            value: average.value,
+            value: props.annualRate,
             color: '#888',
             dashStyle: 'Dash',
             width: 2,
-            label: { text: `Moyenne: ${average.value}%` }
+            label: { text: `Taux de l'année : ${props.annualRate.toLocaleString('fr-FR')} %` }
           }]
           : []
       },
@@ -56,7 +50,7 @@
     } as Highcharts.Options)
   }
 
-  watch(() => props.rates, buildChart, { deep: true })
+  watch(() => [props.rates, props.annualRate], buildChart, { deep: true })
   onMounted(buildChart)
 </script>
 

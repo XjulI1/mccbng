@@ -29,7 +29,10 @@
       </section>
       <section class="annual-tab__card half">
         <h4>Taux d'épargne ({{ year }})</h4>
-        <SavingsRateChart :rates="rates" />
+        <SavingsRateChart
+          :rates="rates"
+          :annual-rate="annualRate"
+        />
       </section>
     </div>
 
@@ -46,6 +49,7 @@
 <script setup lang="ts">
   import { API_URL } from '@/services/config'
   import { ref, computed, watch, onMounted } from 'vue'
+  import { tauxEpargne, tauxEpargneAnnuel } from '@/utils/epargne'
   import { useCategoryStore } from '@/stores/category'
   import { useUserStore } from '@/stores/user'
   import {
@@ -77,12 +81,13 @@
   const rates = computed<(number | null)[]>(() => {
     const { income, expense } = incomeData.value
     if (!income || income.length === 0) return []
-    return income.map((inc, i) => {
-      if (!inc) return null
-      const exp = Math.abs(expense[i] ?? 0)
-      return Math.round(((inc - exp) / inc) * 10000) / 100
-    })
+    return income.map((inc, i) => tauxEpargne(inc, expense[i] ?? 0, 2))
   })
+
+  // Même calcul que la home : totaux des mois complets
+  const annualRate = computed(() =>
+    tauxEpargneAnnuel(incomeData.value.income, incomeData.value.expense, year.value, new Date())
+  )
 
   const reload = async () => {
     const token = userStore.token
